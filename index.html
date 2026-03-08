@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seodra Safety Bracelet</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            text-align: center;
+            /* Background remains neutral to make pink pop */
+            background-color: #fcf8f9; 
+            padding: 38px;
+            color: #4a4a4a;
+        }
+        .card {
+            background: white;
+            padding: 38px;
+            border-radius: 53px;
+            box-shadow: 0 35px 55px rgba(255, 182, 193, 0.3); /* Soft pink shadow */
+            max-width: 800px;
+            margin: 0 auto;
+            border: 3px solid #ffdae0;
+        }
+        h1 { 
+            color: #d81b60; /* Deep Rose Pink */
+            margin-bottom: 25px; 
+            font-weight: 900;
+        }
+        #status-text {
+            color: #ad1457; /* Darker Pink for text */
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .status-dot {
+            height: 12px; width: 12px; background-color: #ffd1dc;
+            border-radius: 50%; display: inline-block; margin-right: 5px;
+        }
+        .connected .status-dot { 
+            background-color: #ff4081; /* Hot Pink when connected */
+            box-shadow: 0 0 8px #ff4081;
+        }
+        
+        /* The Main Action Button */
+        .btn {
+            background-color: #ff85a2; /* Pastel Pink */
+            color: white;
+            border: none;
+            padding: 18px 35px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 25px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(255, 133, 162, 0.4);
+        }
+        .btn:hover {
+            background-color: #ff4d7d; /* Brighter Pink on hover */
+        }
+        .btn:active { transform: scale(0.95); }
+
+        /* Alert Boxes - Keeping solid colors for safety recognition */
+        .alert-box {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 15px;
+            animation: shake 0.5s;
+        }
+        #fake-call-ui { 
+            background: #28a745; /* Solid Green */
+            color: white; 
+            border: none;
+        }
+        #emergency-ui { 
+            background: #dc3545; /* Solid Red */
+            color: white; 
+            border: none;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(5px); }
+            50% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Seodra Safety Bracelet</h1>
+        <p style="color: #ff85a2; font-size: 25px;">Your Personal Safety Companion</p>
+        
+        <div id="connection-status" class="">
+            <span class="status-dot"></span>
+            <span id="status-text">Searching for Bracelet...</span>
+        </div>
+
+        <button class="btn" onclick="connectToBracelet()">Connect Bracelet</button>
+
+        <div id="fake-call-ui" class="alert-box">
+            <h3>📞 CALL INCOMING</h3>
+            <p>Fake call audio is playing now.</p>
+        </div>
+
+        <div id="emergency-ui" class="alert-box">
+            <h3>⚠️ ALERT SENT</h3>
+            <p>Contacts have been notified!</p>
+        </div>
+    </div>
+
+    <audio id="ringtone" src="https://www.soundjay.com/phone/phone-calling-1.mp3" preload="auto"></audio>
+
+    <script>
+        const SERVICE_UUID = '19b10000-e8f2-537e-4f6c-d104768a1214';
+        const CHARACTERISTIC_UUID = '19b10001-e8f2-537e-4f6c-d104768a1214';
+
+        let braceletChar;
+
+        async function connectToBracelet() {
+            try {
+                const device = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: 'SeodraBracelet' }],
+                    optionalServices: [SERVICE_UUID]
+                });
+
+                const server = await device.gatt.connect();
+                const service = await server.getPrimaryService(SERVICE_UUID);
+                braceletChar = await service.getCharacteristic(CHARACTERISTIC_UUID);
+
+                document.getElementById('connection-status').className = 'connected';
+                document.getElementById('status-text').innerText = "Seodra Connected";
+                
+                await braceletChar.startNotifications();
+                braceletChar.addEventListener('characteristicvaluechanged', handleBraceletData);
+                
+            } catch (error) {
+                console.log("Connect Error: " + error);
+            }
+        }
+
+        function handleBraceletData(event) {
+            const clickCount = event.target.value.getUint8(0);
+            
+            document.getElementById('fake-call-ui').style.display = 'none';
+            document.getElementById('emergency-ui').style.display = 'none';
+
+            if (clickCount === 1) {
+                document.getElementById('fake-call-ui').style.display = 'block';
+                document.getElementById('ringtone').play();
+            } 
+            else if (clickCount >= 2) {
+                document.getElementById('emergency-ui').style.display = 'block';
+                if (navigator.vibrate) navigator.vibrate([500, 200, 500]);
+            }
+        }
+    </script>
+
+ <div style="background: #fff0f5; padding: 20px; border-radius: 15px; border: 2px solid #ff69b4; font-family: sans-serif; text-align: center; max-width: 400px; margin: auto;">
+    
+    <h2 id="title1" contenteditable="true" onblur="saveLabel('title1')" style="color: #d11d7e; outline: none;">Emergency Controls</h2>
+
+    <button onclick="toggleSiren()" id="sirenBtn" style="background: #000; color: white; width: 100%; padding: 15px; margin-bottom: 10px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer;">
+        🚨 <span id="labelSiren" contenteditable="true" onblur="saveLabel('labelSiren')">START SIREN</span>
+    </button>
+
+    <button onclick="sendLocationSMS()" style="background: #ff69b4; color: white; width: 100%; padding: 15px; margin-bottom: 10px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer;">
+        📍 <span id="labelSMS" contenteditable="true" onblur="saveLabel('labelSMS')">SEND LOCATION SMS</span>
+    </button>
+
+    <button onclick="startAutoDial()" style="background: red; color: white; width: 100%; padding: 15px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer;">
+        📞 <span id="labelDial" contenteditable="true" onblur="saveLabel('labelDial')">CALL EMERGENCY</span>
+    </button>
+
+    <hr style="border: 1px dashed #ff69b4; margin: 20px 0;">
+
+    <h3 style="color: #d11d7e;">Fake Call Voice</h3>
+    <input type="file" id="audioPicker" accept="audio/*" style="width: 100%; margin-bottom: 10px;">
+    <p id="audioStatus" style="font-size: 0.8em; color: #555;">No audio loaded.</p>
+    <audio id="fakeCallAudio"></audio>
+    <audio id="sirenAudio" src="https://www.soundjay.com/buttons/beep-01a.mp3" loop></audio>
+
+    <hr style="border: 1px dashed #ff69b4; margin: 20px 0;">
+
+    <h3 style="color: #d11d7e;">Contact Settings</h3>
+    <input type="tel" id="emergencyNumber" placeholder="Trusted Number" style="width: 90%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; margin-bottom: 10px;">
+    
+    <div style="margin-bottom: 15px; font-size: 0.9em;">
+        <input type="checkbox" id="include999"> <label for="include999" style="color: red; font-weight: bold;">Include 999</label>
+    </div>
+
+    <button id="saveContactsBtn" style="background: #4CAF50; color: white; border: none; padding: 10px; border-radius: 5px; width: 100%; font-weight: bold; cursor: pointer;">
+        💾 Save Settings
+    </button>
+
+    <div style="margin-top: 25px;">
+        <button onclick="resetDefaults()" style="background: none; border: 1px solid #ccc; color: #888; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8em; width: 100%;">
+            🔄 Reset All to Default
+        </button>
+    </div>
+ </div>
+
+ </script>
+</body>
+</html>
